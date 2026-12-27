@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prism Coaching</title>
+<link rel="manifest" href="admin.webmanifest">
+<link rel="icon" href="logo-admin.png">
+<link rel="apple-touch-icon" href="logo-admin.png">
+<meta name="theme-color" content="#0b4f40">
+<meta name="claude:search" content="A coaching centre management demo in Bengali. Search sample student and teacher records, add entries and post notices. Data stays in the viewer's browser.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--card:#fff;--ink:#17203a;--mute:#5d6785;--line:#e1e5f0;--main:#3445b4;--on:#fff;--soft:#e9ecfb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10131f;--card:#1a1f30;--ink:#eceefa;--mute:#a2aac7;--line:#2c3350;--main:#9aa8ff;--on:#10163a;--soft:#262e52}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10131f;--card:#1a1f30;--ink:#eceefa;--mute:#a2aac7;--line:#2c3350;--main:#9aa8ff;--on:#10163a;--soft:#262e52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",sans-serif}
+main{max-width:36rem;margin:auto;padding:1.25rem 1rem 2rem}
+h1{margin:0;font-size:1.9rem;line-height:1.3}
+p{margin:.15rem 0;color:var(--mute);font-size:.95rem}
+button,input{font:inherit;border:1px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+input{width:100%;margin-bottom:.5rem}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+nav{display:flex;gap:.3rem;margin:1rem 0 .75rem;background:var(--soft);padding:.3rem;border-radius:16px}
+nav button{flex:1;border:0;background:none}
+nav button[aria-pressed="true"],.go{background:var(--main);color:var(--on)}
+article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.8rem;margin:.6rem 0;overflow-wrap:anywhere}
+summary{cursor:pointer;list-style:none;display:flex;gap:.8rem;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary b{display:block;font-size:1.1rem}
+summary>i,summary>img{width:3.25rem;height:3.25rem;flex:none;border-radius:50%;object-fit:cover}
+summary>i{display:grid;place-items:center;font-style:normal;font-weight:700;font-size:1.3rem;background:var(--soft);color:var(--main)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-top:1px solid var(--line);padding:.45rem 0;margin-top:.45rem}
+.row span{color:var(--mute)}
+.row a{color:var(--main);font-weight:700}
+.acts{display:flex;gap:.5rem;margin-top:.6rem}
+.acts button{flex:1}
+#box{margin-top:1rem}
+#box>summary{justify-content:center;padding:.8rem;border:2px dashed var(--line);border-radius:16px;font-weight:700;color:var(--main);margin-bottom:.6rem}
+.top{display:flex;gap:.8rem;align-items:center}
+#menu{width:3rem;height:3rem;flex:none;font-size:1.6rem;line-height:1;padding:0}
+nav{flex-direction:column}
+nav[hidden]{display:none}
+nav button{flex:none;text-align:left}
+h2{margin:1rem 0 .5rem;font-size:1.35rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.8rem}
+.grid button{padding:1.2rem .5rem;font-size:1.1rem}
+#extra select{width:100%;font:inherit;padding:.65rem;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#extra .row button{min-width:8rem}
+#extra>.go{width:100%;margin:.5rem 0 1rem}
+</style>
+</head>
+<body>
+<form id="login" style="max-width:22rem;margin:3rem auto;padding:1rem"><img src="logo-admin.png" alt="লোগো" width="96" height="96" style="border-radius:20px"><h1>Prism Coaching</h1><p>অ্যাডমিন লগইন</p><input id="em" type="email" placeholder="ইমেইল" required><input id="pw" type="password" placeholder="পাসওয়ার্ড" required><button class="go">লগইন</button><p id="err"></p></form>
+<main hidden>
+<header class="top"><img src="logo-admin.png" alt="লোগো" width="48" height="48" style="border-radius:12px"><button id="menu" aria-label="মেনু" aria-expanded="false">⋮</button><div><h1>Prism Coaching</h1><p>সব হিসাব এক জায়গায়</p></div></header>
+<nav id="tabs" hidden></nav>
+<h2 id="title"></h2>
+<div id="extra"></div>
+<input id="q" type="search" aria-label="সার্চ" placeholder="নাম, আইডি, রোল বা নম্বর লেখো">
+<div id="list" aria-live="polite"></div>
+<details id="box"><summary>+ যোগ বা এডিট করো</summary><form id="f"></form></details>
+<button id="out" type="button">লগআউট</button>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import {getFirestore,collection,doc,writeBatch,onSnapshot} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyAJfwTLn5vNAJzAPcLtevEy980ITnFVBTA",authDomain:"prism-coaching.firebaseapp.com",projectId:"prism-coaching",appId:"1:416044748126:web:b57dabfe045365f88613cf"}),db=getFirestore(app);
+
+const T={
+ n:{n:"নোটিশ",f:["শিরোনাম","বিস্তারিত","তারিখ"]},
+ s:{n:"স্টুডেন্ট",f:["নাম","স্টুডেন্ট আইডি","রোল","ব্যাচ","স্টুডেন্টের নম্বর","বাবার নাম","বাবার নম্বর","মায়ের নাম","মায়ের নম্বর","রক্তের গ্রুপ","ঠিকানা"]},
+ t:{n:"টিচার",f:["নাম","টিচার আইডি","পদবি","বিষয়","নম্বর"]},
+ r:{n:"ক্লাস রুটিন",f:["বিষয়","বার","সময়","কক্ষ","শিক্ষক"]},
+ e:{n:"পরীক্ষার সময়সূচি",f:["পরীক্ষার বিষয়","তারিখ","সময়","কক্ষ"]},
+ b:{n:"ব্যাচ",f:["ব্যাচের নাম","বিষয়","সময়","শিক্ষক"]},
+ m:{n:"লেকচার শিট",f:["শিরোনাম","বিষয়","ব্যাচ","লিংক"]},
+ a:{n:"হাজিরা",f:["স্টুডেন্ট আইডি","তারিখ","উপস্থিত বা অনুপস্থিত","ব্যাচ"]},
+ res:{n:"পরীক্ষার ফলাফল",f:["স্টুডেন্ট আইডি","পরীক্ষার নাম","প্রাপ্ত নম্বর","পূর্ণ নম্বর"]},
+ f:{n:"ফি",f:["স্টুডেন্ট আইডি","মাস","পরিমাণ","অবস্থা (বাকি বা পরিশোধ)"]},
+ nt:{n:"টিচারের নোট",f:["শিরোনাম","নোট","ব্যাচ","শিক্ষক"]},
+ sal:{n:"টিচারের বেতন",f:["টিচার আইডি","মাস (যেমন 2026-12)","মোট বেতন","দেওয়া হয়েছে"]},
+ tc:{n:"টিচারের ক্লাস",f:["টিচার আইডি","তারিখ (যেমন 2026-12-27)","ক্লাস সংখ্যা"]},
+ rep:{n:"মাসিক রিপোর্ট",f:["শিরোনাম"]},
+ hw:{n:"হোমওয়ার্ক",f:["শিরোনাম","বিস্তারিত","ব্যাচ","তারিখ"]},
+ ch:{n:"পড়ানো অধ্যায়",f:["অধ্যায়","বিষয়","ব্যাচ","তারিখ"]},
+ c:{n:"জরুরি যোগাযোগ",f:["নাম","দায়িত্ব","নম্বর"]}
+};
+let D={x:[]};
+for(const k in T)D[k]=[];
+(D.x||[]).forEach(c=>T[c.k]={n:c.n,f:c.f});
+let cur="n",editing=null;
+const $=i=>document.getElementById(i);
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=String(text).replace(/[০-৯]/g,d=>d.charCodeAt(0)-2534);return e};
+const norm=v=>v.toLowerCase().replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
+function list(){
+ const q=norm($("q").value.trim());
+ const rows=D[cur].filter(r=>norm(r.slice(0,T[cur].f.length).join(" ")).includes(q));
+ $("list").replaceChildren(...rows.map(r=>{
+  const a=el("article"),d=el("details"),h=el("summary"),n=T[cur].f.length;
+  const src=(cur==="s"||cur==="t")&&r[n];
+  let pic;if(src){pic=el("img");pic.src=src;pic.alt="ছবি"}else pic=el("i",Array.from(r[0]||"—")[0]);
+  const who=el("div");
+  who.append(el("b",r[0]||"—"),el("p",(cur==="s"?[r[2]&&"রোল "+r[2],r[3]]:cur==="t"?[r[2],r[3]]:cur==="n"?[r[2]]:[r[1],r[2]]).filter(Boolean).join(", ")));
+  h.append(pic,who);d.append(h);a.append(d);d.open=cur==="n";
+  T[cur].f.slice(1).forEach((k,i)=>{const v=r[i+1];if(!v)return;
+   const row=el("div");row.className="row";row.append(el("span",k));
+   if(k.includes("নম্বর")){const c=el("a",v);c.href="tel:"+v.replace(/[^0-9০-৯+]/g,"");const m=el("a","SMS");m.href="sms:"+c.href.slice(4);row.append(c,m)}else row.append(el("div",v));
+   d.append(row)});
+  const acts=el("div");acts.className="acts";
+  const ed=el("button","এডিট"),del=el("button","ডিলিট");
+  ed.onclick=()=>{editing=r;$("box").open=true;$("f").querySelectorAll("input:not([type=file])").forEach((x,i)=>x.value=x.type==="text"?r[i]||"":norm(r[i]||""));$("f").querySelector(".go").textContent="আপডেট করো";$("box").scrollIntoView()};
+  del.onclick=()=>{if(del.dataset.sure){D[cur].splice(D[cur].indexOf(r),1);save();show(cur)}else{del.dataset.sure=1;del.textContent="নিশ্চিত? আবার চাপো"}};
+  acts.append(ed,del);d.append(acts);
+  return a}));
+ if(!rows.length)$("list").append(el("p","কিছু পাওয়া যায়নি। অন্যভাবে লিখে দেখো।"));
+}
+function show(k){
+ cur=k;editing=null;extra(k);$("title").textContent=T[k].n;$("q").value="";$("box").open=false;
+ $("tabs").replaceChildren(...Object.keys(T).map(x=>{const b=el("button",T[x].n);b.setAttribute("aria-pressed",x===k);b.onclick=()=>{show(x);open(false)};return b}));
+ const form=el("form"),name=el("input"),cols=el("input"),add=el("button","+ নতুন বিভাগ যোগ করো");
+ name.placeholder="বিভাগের নাম (যেমন: লাইব্রেরি)";name.required=true;
+ cols.placeholder="ঘরগুলো, কমা দিয়ে (যেমন: বই, লেখক)";
+ name.setAttribute("aria-label","বিভাগের নাম");cols.setAttribute("aria-label","ঘরগুলোর নাম");
+ add.className="go";form.append(name,cols,add);
+ form.onsubmit=e=>{e.preventDefault();const n=name.value.trim();if(!n)return;
+  const f=cols.value.split(",").map(v=>v.trim()).filter(Boolean),id="x"+Date.now();
+  const c={k:id,n,f:f.length?f:["শিরোনাম","বিস্তারিত"]};
+  D.x=[...(D.x||[]),c];D[id]=[];T[id]={n,f:c.f};save();show(id);open(false)};
+ $("tabs").append(form);
+ if((D.x||[]).some(c=>c.k===k)){const del=el("button","এই বিভাগ মুছে ফেলো");
+  del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent="সব তথ্যসহ মুছবে। আবার চাপো";return}
+   D.x=D.x.filter(c=>c.k!==k);delete D[k];delete T[k];save();show("n");open(false)};
+  $("tabs").append(del)}
+ const b=el("button","সেভ করো");b.className="go";
+ $("f").replaceChildren(...T[k].f.map((label,i)=>{const e=el("input");e.placeholder=label;e.setAttribute("aria-label",label);e.required=i===0;
+  const type=label.startsWith("তারিখ")?"date":label.startsWith("মাস")?"month":"";
+  if(!type)return e;e.type=type;const l=el("label",label);l.append(e);return l}),b);
+ if(k==="s"||k==="t"){const l=el("label","ছবি"),p=el("input");p.type="file";p.accept="image/*";l.append(p);$("f").insertBefore(l,b)}
+ list();
+}
+$("q").oninput=list;
+const shrink=file=>new Promise(done=>{const im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height),c=el("canvas");c.width=c.height=200;c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,200,200);URL.revokeObjectURL(im.src);done(c.toDataURL("image/jpeg",.7))};im.onerror=()=>done("");im.src=URL.createObjectURL(file)});
+$("f").onsubmit=async e=>{
+ e.preventDefault();
+ const v=[...$("f").querySelectorAll("input:not([type=file])")].map(i=>i.value.trim());
+ const file=$("f").querySelector("[type=file]")?.files[0],old=editing;
+ if(cur==="s"||cur==="t")v.push(file?await shrink(file):(old&&old[v.length])||"");
+ if(editing)D[cur][D[cur].indexOf(editing)]=v;else D[cur].unshift(v);
+ save();
+ show(cur);
+};
+const btn=(text,fn,c)=>{const b=el("button",text);b.type="button";b.onclick=fn;if(c)b.className=c;return b};
+function extra(k){
+ const x=$("extra");x.replaceChildren();
+ if(k==="res"){const sel=el("select"),exam=el("input"),full=el("input"),box=el("div");let marks=[];
+  sel.setAttribute("aria-label","ব্যাচ");exam.placeholder="পরীক্ষার নাম";full.placeholder="পূর্ণ নম্বর";full.type="number";
+  [...new Set(D.s.map(r=>r[3]||""))].forEach(v=>{const o=el("option",v||"ব্যাচ ছাড়া");o.value=v;sel.append(o)});
+  const draw=()=>{marks=[];box.replaceChildren(...D.s.filter(r=>(r[3]||"")===sel.value).map(r=>{const l=el("label",r[0]),i=el("input");i.type="number";i.placeholder="প্রাপ্ত নম্বর";l.append(i);marks.push([r[1]||r[0],i]);return l}))};
+  sel.onchange=draw;draw();
+  x.append(sel,exam,full,box,btn("সবার নম্বর সেভ করো",()=>{const name=exam.value.trim();if(!name){exam.focus();return}
+   marks.forEach(([id,i])=>{if(i.value==="")return;D.res=D.res.filter(o=>!(o[0]===id&&o[1]===name));D.res.unshift([id,name,i.value,full.value])});save();list()},"go"))}
+ if(k==="n"){const g=el("div");g.className="grid";
+  g.append(btn("হাজিরা",()=>show("a")),btn("ফি",()=>show("f")),btn("নতুন ভর্তি",admit),btn("স্টুডেন্ট",()=>show("s")),btn("টিচারের বেতন",()=>show("sal")),btn("টিচারের ক্লাস",()=>show("tc")),btn("মাসিক রিপোর্ট",()=>show("rep")));x.append(g)}
+ $("q").hidden=$("box").hidden=$("list").hidden=k==="rep";
+ if(k==="rep"){const now=new Date().toLocaleDateString("en-CA").slice(0,7),sel=el("select"),out=el("article");sel.setAttribute("aria-label","মাস");
+  const all=[now,...[D.f,D.sal].flatMap(a=>a.map(r=>norm(r[1]||"").slice(0,7))),...[D.a,D.tc].flatMap(a=>a.map(r=>norm(r[1]||"").slice(0,7)))];
+  [...new Set(all.filter(m=>/^\d{4}-\d{2}$/.test(m)))].sort().reverse().forEach(m=>{const o=el("option",m);o.value=m;sel.append(o)});
+  const draw=()=>{const m=sel.value,[y,mm]=m.split("-").map(Number),inM=r=>norm(r[1]||"").startsWith(m);
+   const n=v=>parseFloat(norm(v||"").replace(/,/g,""))||0,add=(t,h)=>out.append(el(h?"b":"p",t));
+   out.replaceChildren();add(m+" মাসে মোট "+new Date(y,mm,0).getDate()+" দিন",1);
+   let paid=0,left=0;D.f.filter(inM).forEach(r=>{(r[3]||"").startsWith("পরিশোধ")?paid+=n(r[2]):left+=n(r[2])});
+   add("ফি আদায়: "+paid+" টাকা, বকেয়া: "+left+" টাকা");
+   let sp=0,sd=0;D.sal.filter(inM).forEach(r=>{sp+=n(r[3]);sd+=n(r[2])-n(r[3])});
+   add("বেতন দেওয়া: "+sp+" টাকা, বাকি: "+sd+" টাকা");
+   add("টিচারের ক্লাস",1);D.t.forEach(t=>add(t[0]+": "+D.tc.filter(r=>r[0]===(t[1]||t[0])&&inM(r)).reduce((s,r)=>s+(n(r[2])||1),0)+" টি"));
+   add("স্টুডেন্টের হাজিরা",1);D.s.forEach(s=>{const list=D.a.filter(r=>r[0]===(s[1]||s[0])&&inM(r));
+    add(s[0]+": উপস্থিত "+list.filter(r=>r[2]==="উপস্থিত").length+" দিন, অনুপস্থিত "+list.filter(r=>r[2]==="অনুপস্থিত").length+" দিন")})};
+  sel.onchange=draw;draw();x.append(sel,out)}
+ const num=v=>parseFloat(norm(v||"").replace(/,/g,""))||0,bn=v=>v.toLocaleString("bn-BD");
+ const who=id=>(D.t.find(t=>t[1]===id)||[id])[0];
+ const classes=(id,m)=>D.tc.filter(r=>r[0]===id&&norm(r[1]||"").startsWith(m)).reduce((t,r)=>t+(num(r[2])||1),0);
+ if(k==="sal"){let due=0;const a=el("article");
+  D.sal.forEach(r=>{const left=num(r[2])-num(r[3]),m=norm(r[1]||"");due+=left;
+   a.append(el("p",who(r[0])+", "+r[1]+": বেতন "+bn(num(r[2]))+", দেওয়া "+bn(num(r[3]))+", বাকি "+bn(left)+" টাকা। ক্লাস "+bn(classes(r[0],m))+"টি"))});
+  a.prepend(el("b","মোট বেতন বাকি: "+bn(due)+" টাকা"));x.append(a)}
+ if(k==="tc"){const month=new Date().toLocaleDateString("en-CA").slice(0,7),a=el("article");
+  a.append(el("b","এ মাসের ক্লাস"));
+  D.t.forEach(t=>{const id=t[1]||t[0],row=el("div");row.className="row";
+   row.append(el("div",t[0]+": "+bn(classes(id,month))+"টি"),btn("+১ ক্লাস",()=>{D.tc.unshift([id,new Date().toLocaleDateString("en-CA"),"1"]);save();show("tc")},"go"));a.append(row)});
+  x.append(a)}
+ if(k==="f"){const due=D.f.filter(r=>!(r[3]||"").startsWith("পরিশোধ"));
+  const sum=due.reduce((t,r)=>t+(parseFloat(norm(r[2]||"").replace(/,/g,""))||0),0);
+  const a=el("article");a.append(el("b","মোট বকেয়া: "+sum.toLocaleString("bn-BD")+" টাকা"));
+  due.forEach(r=>{const who=D.s.find(v=>v[1]===r[0]);a.append(el("p",(who?who[0]:r[0])+", "+r[1]+": "+r[2]+" টাকা"))});x.append(a)}
+ if(k==="a"){const sel=el("select"),box=el("div");sel.setAttribute("aria-label","ব্যাচ");
+  const batches=[...new Set(D.s.map(r=>r[3]||""))];
+  batches.forEach(v=>{const o=el("option",v||"ব্যাচ ছাড়া");o.value=v;sel.append(o)});
+  let marks=new Map();
+  const draw=()=>{marks=new Map();box.replaceChildren(...D.s.filter(r=>(r[3]||"")===sel.value).map(r=>{
+   const row=el("div");row.className="row";marks.set(r,true);
+   const b=btn("উপস্থিত",()=>{const v=!marks.get(r);marks.set(r,v);b.textContent=v?"উপস্থিত":"অনুপস্থিত";b.className=v?"go":""},"go");
+   row.append(el("div",r[0]+" ("+(r[1]||"আইডি নেই")+")"),b);return row}))};
+  sel.onchange=draw;draw();
+  x.append(sel,box,btn("আজকের হাজিরা সেভ করো",()=>{
+   const day=new Date().toLocaleDateString("en-CA");
+   marks.forEach((v,r)=>{const id=r[1]||r[0];D.a=D.a.filter(o=>!(o[0]===id&&o[1]===day));D.a.unshift([id,day,v?"উপস্থিত":"অনুপস্থিত",sel.value])});
+   save();list()},"go"))}
+}
+function admit(){
+ show("s");$("box").open=true;
+ let n=D.s.length+1,id;do{id="ST-"+String(n++).padStart(3,"0")}while(D.s.some(r=>r[1]===id));
+ $("f").querySelectorAll("input")[1].value=id;$("box").scrollIntoView();
+}
+const open=o=>{$("tabs").hidden=!o;$("menu").setAttribute("aria-expanded",o)};
+$("menu").onclick=()=>open($("tabs").hidden);
+show("n");
+
+const PUB=["n","r","e","c","b","m","nt","hw","ch"],known=new Map(),cache=new Map(),got={};
+const note=t=>{$("list").prepend(el("p",t))};
+function save(){
+ const batch=writeBatch(db),seen=new Set();let count=0;
+ const put=(k,item,row)=>{const col=PUB.includes(k)?"pub":"priv";if(!item.id){const ref=doc(collection(db,col));item.id=ref.id;batch.set(ref,{k,r:row,t:Date.now()});cache.set(ref.id,item);count++}seen.add(item.id)};
+ for(const k in D){if(k==="x")D.x.forEach(c=>put("x",c,[c.k,c.n,...c.f]));else D[k].forEach(r=>put(k,r,[...r]))}
+ known.forEach((col,id)=>{if(!seen.has(id)){batch.delete(doc(db,col,id));count++}});
+ if(count)batch.commit().catch(()=>note("সেভ হয়নি। ইন্টারনেট আর অনুমতি দেখো।"));
+}
+function apply(){
+ const all=[...(got.pub||[]),...(got.priv||[])].sort((a,b)=>b.t-a.t);
+ known.clear();D={x:[]};for(const k in T)D[k]=[];
+ all.forEach(o=>{known.set(o.id,o.col);let item=cache.get(o.id);
+  if(o.k==="x"){const [k,n,...f]=o.r;item=item||{k,n,f,id:o.id};cache.set(o.id,item);D.x.push(item);T[k]={n,f};D[k]=D[k]||[];return}
+  if(!item){item=[...o.r];item.id=o.id;cache.set(o.id,item)}
+  (D[o.k]=D[o.k]||[]).push(item)});
+ if($("box").open||["a","res"].includes(cur))list();else show(cur);
+}
+const listen=col=>onSnapshot(collection(db,col),q=>{got[col]=q.docs.map(d=>({...d.data(),id:d.id,col}));apply()},()=>note("তথ্য আনা যাচ্ছে না। Rules আর ইন্টারনেট দেখো।"));
+
+const auth=getAuth(app),main=document.querySelector("main"),login=$("login");let stop=[];
+login.onsubmit=e=>{e.preventDefault();signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value).catch(()=>$("err").textContent="ইমেইল বা পাসওয়ার্ড মিলছে না।")};
+$("out").onclick=()=>signOut(auth).then(()=>location.reload());
+onAuthStateChanged(auth,u=>{main.hidden=!u;login.hidden=!!u;stop.forEach(f=>f());stop=u?[listen("pub"),listen("priv")]:[]});
+</script>
+</body>
+</html>

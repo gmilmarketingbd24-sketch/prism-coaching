@@ -1,0 +1,1 @@
+{"id": "admin.html", "name": "Prism Coaching অ্যাডমিন", "short_name": "Prism Admin", "start_url": "admin.html", "display": "standalone", "background_color": "#0b4f40", "theme_color": "#0b4f40", "icons": [{"src": "logo-admin.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
